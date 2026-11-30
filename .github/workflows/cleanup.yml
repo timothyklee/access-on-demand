@@ -382,8 +382,17 @@ jobs:
           github-token: '${{ github.token }}'
           retries: '3'
           script: |
-            await github.rest.git.deleteRef({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              ref: `heads/${process.env.BRANCH}`,
-            });
+            const branch = process.env.BRANCH;
+            try {
+              await github.rest.git.deleteRef({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                ref: `heads/${branch}`,
+              });
+            } catch (err) {
+              if (err.status === 422 && err.message?.includes('Reference does not exist')) {
+                core.info(`Branch '${branch}' already deleted, skipping.`);
+              } else {
+                throw err;
+              }
+            }
